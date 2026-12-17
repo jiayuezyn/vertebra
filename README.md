@@ -4,9 +4,11 @@
 
 For teams that build, build, build and only later discover that five places change the same row.
 
-> Status: **`@vertebra/core` v0.1 shipped** — state machines, IDs-only events with
-> transactional outbox, declared relations (graph + cycle check), in-process bus,
-> in-memory store for tests/examples. 10 tests green. Next: `actions`, then `rules`.
+> Status: **all five packages v0.1 shipped** — core (state machines, IDs-only
+> events, relations), actions (registry, dry-run, approvals), rules (idempotent
+> worker with per-step checkpoints), audit (append-only, masked), channels
+> (alert-never-block). 39 tests green across packages. Next: Postgres adapters
+> (outbox relay + append-only table), first real user (loyaltycrm).
 
 ## The five parts
 
@@ -37,10 +39,10 @@ For teams that build, build, build and only later discover that five places chan
 
 1. ~~`docs/DESIGN.md` — the model, with one worked example.~~ ✅ (+ `docs/PRIOR_ART.md`)
 2. ~~`@vertebra/core` — module, state machine, event bus (in-process + Postgres outbox).~~ ✅ v0.1 — in-memory store; Postgres adapter + outbox relay next
-3. ~~`@vertebra/actions` — registry, permission hook, dry-run, approval policy.~~ ✅ v0.1 — 11 tests: permission denial audits, bulk threshold → mandatory dry-run/approval, per-call approval parking, toolsFor (agent tool list filtered by permissions).
-4. `@vertebra/audit` — immutable audit records, human / rule / agent actors.
-5. `@vertebra/rules` — when / if / do runner with registries and worker.
-6. `@vertebra/channels` — Slack, email, webhook subscribers.
+3. ~~`@vertebra/actions` — registry, permission hook, dry-run, approval policy.~~ ✅ v0.1 — 11 tests: denial audits, bulk threshold → mandatory dry-run/approval, per-call parking, `toolsFor` (agent tool list filtered by permissions).
+4. ~~`@vertebra/audit` — immutable audit records, human / rule / agent actors.~~ ✅ v0.1 — PII-masked diffs, append-only semantics, reads-of-audit logged.
+5. ~~`@vertebra/rules` — when / if / do runner with registries and worker.~~ ✅ v0.1 — idempotency keys, atomic claim + stale-lock recovery, backoff 2s→8s→32s, per-step checkpoints (no double email), waiting-as-state. 10 tests.
+6. ~~`@vertebra/channels` — Slack, email, webhook subscribers.~~ ✅ v0.1 — alert-never-block, render-at-send-time, every delivery audited. 4 tests.
 7. `examples/` — a small app; first real user: an AI-native loyalty CRM.
 
 ```sh

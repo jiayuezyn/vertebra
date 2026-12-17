@@ -1,0 +1,20 @@
+{
+  "name": "@vertebra/rules",
+  "version": "0.1.0",
+  "description": "Rules as data: when event → if condition → do steps. Worker with idempotency keys, atomic claim, backoff retry, stale-lock recovery, per-step checkpoints, waiting-as-state.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vertebra/core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

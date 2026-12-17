@@ -42,8 +42,9 @@ export class ActionRegistry {
         // 2. dry-run: resolve the plan for bulk/risky actions — compute, write nothing
         let plan;
         if (a.plan) {
-            plan = await a.plan(args, ctx);
-            if (a.bulk && plan.subjects.length > a.bulk.maxSubjects && !ctx.approval) {
+            const raw = await a.plan(args, ctx);
+            plan = raw ? { subjects: raw.subjects, summary: raw.summary ?? {} } : undefined;
+            if (plan && a.bulk && plan.subjects.length > a.bulk.maxSubjects && !ctx.approval) {
                 // over the bulk threshold without an approval grant → mandatory dry-run stop
                 ctx.audit?.({ action: name, actor: ctx.actor, decision: ctx.dryRun ? "dry-run" : "awaiting-approval", subjects: plan.subjects, at, reason: `${plan.subjects.length} subjects > bulk.maxSubjects ${a.bulk.maxSubjects}` });
                 if (ctx.dryRun)

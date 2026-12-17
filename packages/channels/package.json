@@ -1,0 +1,23 @@
+{
+  "name": "@vertebra/channels",
+  "version": "0.1.0",
+  "description": "Event subscribers that alert (Slack, webhook); they never block the change.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vertebra/core": "workspace:*",
+    "@vertebra/audit": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

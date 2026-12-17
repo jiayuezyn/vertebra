@@ -93,12 +93,13 @@ export class ActionRegistry {
     // 2. dry-run: resolve the plan for bulk/risky actions — compute, write nothing
     let plan: { subjects: string[]; summary: Record<string, unknown> } | undefined;
     if (a.plan) {
-      plan = await a.plan(args, ctx);
-      if (a.bulk && plan.subjects.length > a.bulk.maxSubjects && !ctx.approval) {
+      const raw = await a.plan(args, ctx);
+      plan = raw ? { subjects: raw.subjects, summary: raw.summary ?? {} } : undefined;
+      if (plan && a.bulk && plan.subjects.length > a.bulk.maxSubjects && !ctx.approval) {
         // over the bulk threshold without an approval grant → mandatory dry-run stop
         ctx.audit?.({ action: name, actor: ctx.actor, decision: ctx.dryRun ? "dry-run" : "awaiting-approval", subjects: plan.subjects, at, reason: `${plan.subjects.length} subjects > bulk.maxSubjects ${a.bulk.maxSubjects}` });
-        if (ctx.dryRun) return { status: "dry-run", plan };
-        return { status: "awaiting-approval", plan };
+        if (ctx.dryRun) return { status: "dry-run", plan } as RunResult<T>;
+        return { status: "awaiting-approval", plan } as RunResult<T>;
       }
     }
 
@@ -108,13 +109,13 @@ export class ActionRegistry {
       (a.approval?.mode === "threshold" && !!plan && plan.subjects.length >= a.approval.count);
     if (needsApproval && !ctx.approval) {
       ctx.audit?.({ action: name, actor: ctx.actor, decision: "awaiting-approval", subjects: plan?.subjects, at });
-      return { status: "awaiting-approval", plan };
+      return { status: "awaiting-approval", plan } as RunResult<T>;
     }
 
     // 4. dry-run requested → stop here: compute, never touch anything
     if (ctx.dryRun) {
       ctx.audit?.({ action: name, actor: ctx.actor, decision: "dry-run", subjects: plan?.subjects, at });
-      return { status: "dry-run", plan };
+      return { status: "dry-run", plan } as RunResult<T>;
     }
 
     // 5. run
@@ -127,6 +128,6 @@ export class ActionRegistry {
       at,
       reason: ctx.approval ? `approved by ${(ctx.approval.approvedBy as { id?: string }).id}` : undefined,
     });
-    return { status: "ok", result };
+    return { status: "ok", result } as RunResult<T>;
   }
 }

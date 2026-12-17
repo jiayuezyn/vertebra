@@ -21,7 +21,49 @@ importers:
         specifier: ^2.1.0
         version: 2.1.9
 
+  packages/audit:
+    dependencies:
+      '@vertebra/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9
+
+  packages/channels:
+    dependencies:
+      '@vertebra/audit':
+        specifier: workspace:*
+        version: link:../audit
+      '@vertebra/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9
+
   packages/core:
+    devDependencies:
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9
+
+  packages/rules:
+    dependencies:
+      '@vertebra/core':
+        specifier: workspace:*
+        version: link:../core
     devDependencies:
       typescript:
         specifier: ^5.6.0
