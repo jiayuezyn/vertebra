@@ -1,0 +1,20 @@
+{
+  "name": "@vertebra/actions",
+  "version": "0.1.0",
+  "description": "Action registry: permission gate, dry-run, bulk guard, approval policy.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vertebra/core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
