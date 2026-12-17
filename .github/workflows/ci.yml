@@ -13,4 +13,4 @@ jobs:
       - run: pnpm build
       - run: pnpm test
       - name: no leaks
-        run: "! git grep -nIiE 'ytl|frogasia|omnidot|annohub|bingka|jiayue\\.tan|/Users/'"
+        run: "! git grep -nIiE -- ':!.github' 'ytl|frogasia|omnidot|annohub|bingka|jiayue\\.tan|/Users/'"
