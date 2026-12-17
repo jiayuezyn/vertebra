@@ -44,7 +44,8 @@ For teams that build, build, build and only later discover that five places chan
 7. `examples/` — a small app; first real user: an AI-native loyalty CRM.
 
 ```sh
-pnpm add @vertebra/core   # after publish; until then: clone + pnpm install + pnpm test
+pnpm add @vertebra/core
+![core tests](docs/screenshots/core-tests.png)   # after publish; until then: clone + pnpm install + pnpm test
 ```
 
 ## Prior art
