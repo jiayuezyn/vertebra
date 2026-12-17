@@ -1,0 +1,9 @@
+{
+  "name": "vertebra",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "build": "pnpm -r --filter @vertebra/core build",
+    "test": "pnpm -r --filter @vertebra/core test"
+  }
+}

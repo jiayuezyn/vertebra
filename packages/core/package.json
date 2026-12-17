@@ -1,0 +1,17 @@
+{
+  "name": "@vertebra/core",
+  "version": "0.1.0",
+  "description": "Module backbone: state machines, IDs-only events via outbox, declared relations.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

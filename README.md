@@ -4,7 +4,9 @@
 
 For teams that build, build, build and only later discover that five places change the same row.
 
-> Status: design stage. Nothing to install yet.
+> Status: **`@vertebra/core` v0.1 shipped** — state machines, IDs-only events with
+> transactional outbox, declared relations (graph + cycle check), in-process bus,
+> in-memory store for tests/examples. 10 tests green. Next: `actions`, then `rules`.
 
 ## The five parts
 
@@ -33,13 +35,17 @@ For teams that build, build, build and only later discover that five places chan
 
 ## Roadmap
 
-1. `docs/DESIGN.md` — the model, with one worked example.
-2. `@vertebra/core` — module, state machine, event bus (in-process + Postgres outbox).
+1. ~~`docs/DESIGN.md` — the model, with one worked example.~~ ✅ (+ `docs/PRIOR_ART.md`)
+2. ~~`@vertebra/core` — module, state machine, event bus (in-process + Postgres outbox).~~ ✅ v0.1 — in-memory store; Postgres adapter + outbox relay next
 3. `@vertebra/actions` — registry, permission hook, dry-run, approval policy.
 4. `@vertebra/audit` — immutable audit records, human / rule / agent actors.
 5. `@vertebra/rules` — when / if / do runner with registries and worker.
 6. `@vertebra/channels` — Slack, email, webhook subscribers.
 7. `examples/` — a small app; first real user: an AI-native loyalty CRM.
+
+```sh
+pnpm add @vertebra/core   # after publish; until then: clone + pnpm install + pnpm test
+```
 
 ## Prior art
 
