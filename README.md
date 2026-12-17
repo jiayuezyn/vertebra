@@ -1,0 +1,50 @@
+# vertebra
+
+**The backbone for modular backends.** Each module is a vertebra: it owns its state, declares its links to other modules, and exposes actions. Events run along the cord between them. Every change is permission-checked, audited, and can be dry-run before it happens — whether a person, a scheduled rule, or an AI agent asked for it.
+
+For teams that build, build, build and only later discover that five places change the same row.
+
+> Status: design stage. Nothing to install yet.
+
+## The five parts
+
+| Part | Rule | Gives you |
+|---|---|---|
+| **Modules + state** | Each module declares its states and transitions. Only that module changes its state. | One owner per concept; no copy-pasted "is this deleted?" queries |
+| **Events** | A state change emits an event carrying **IDs only**, never names, emails or money values. | Safe fan-out; nothing sensitive leaks into queues, logs or third parties |
+| **Relations** | Modules link through declared relations, never by reading each other's tables. | A dependency graph you can draw, check and test |
+| **Actions** | Every operation is a registered action with a permission, a dry-run and an approval policy. UI, API, rules and AI agents all call the same action. | One path for every write; an AI can do exactly what its user can, no more |
+| **Audit** | Every action and state change writes one immutable record: who (person / rule / agent), what, before → after, why. | Answers "who changed this and why" without digging through logs |
+
+**Channels** (Slack, email, WhatsApp, webhooks) plug in as event subscribers. They alert; they never block the change.
+
+**Rules** are data, not code: *when* event → *if* conditions → *do* actions. Conditions and actions come from registries, so adding one is one file, not a new branch in the runner.
+
+## Design commitments
+
+- **Idempotent runs.** One run per rule + subject + source; replays never double-send.
+- **Atomic claim, backoff retry, stale-lock recovery** in the worker; overlapping drains never run a job twice.
+- **Steps that succeeded are not repeated** on retry.
+- **A failed step never undoes** the change that triggered it.
+- **"Waiting" is a state, not a failure** (e.g. waiting on a person to complete their profile).
+- **Dry-run first:** see the real subjects and numbers a rule or bulk action would touch before enabling it.
+- **Author-bound permissions:** a rule or agent cannot do anything its author is not allowed to do.
+- **Nothing hard-deleted:** soft markers plus immutable history.
+
+## Roadmap
+
+1. `docs/DESIGN.md` — the model, with one worked example.
+2. `@vertebra/core` — module, state machine, event bus (in-process + Postgres outbox).
+3. `@vertebra/actions` — registry, permission hook, dry-run, approval policy.
+4. `@vertebra/audit` — immutable audit records, human / rule / agent actors.
+5. `@vertebra/rules` — when / if / do runner with registries and worker.
+6. `@vertebra/channels` — Slack, email, webhook subscribers.
+7. `examples/` — a small app; first real user: an AI-native loyalty CRM.
+
+## Prior art
+
+Medusa v2 (modules, module links, workflows, subscribers — commerce-focused), Temporal and Inngest (durable execution), n8n (visual automation). vertebra is domain-agnostic, sits inside your app, and is designed for AI agents to drive safely.
+
+## License
+
+TBD (MIT planned).
