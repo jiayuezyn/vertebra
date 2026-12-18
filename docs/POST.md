@@ -52,7 +52,7 @@ I shipped vertebra with 44 tests across five packages, and I want to report the 
 - The worker's stale-lock recovery didn't steal locks from runs in `running` status — the exact situation recovery exists for.
 - Worker locks were never released on save, so a run that finished as `retrying` stayed locked forever.
 
-Each one is a bug the guardrails-in-spirit would have shipped. That's the argument for the framework: not "I am smart now", but "the test suite argues with me before production does".
+Each one is a bug the guardrails-in-spirit would have shipped. That's the argument for the framework: not "I am smart now", but "the test suite argues with me before production does". (And after shipping, a ponytail audit cut ~50 lines of speculative flexibility — an unused bus parameter threaded through every transition, a wildcard channel branch that could never fire, a retry alias that was its own twin. The tests stayed green through every cut, which is the point of having them.)
 
 ## What I would do differently at scale
 
