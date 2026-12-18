@@ -94,7 +94,6 @@ export interface VertebralModule<S extends string = string> {
    *  relay publishes) — the transition must not publish twice. */
   transition(
     store: VertebralStore,
-    bus: EventBus,
     actor: Actor,
     subjectId: string,
     name: string,
@@ -137,7 +136,7 @@ export function defineModule<S extends string>(def: ModuleDef<S>): VertebralModu
 
   return {
     def,
-    async transition(store, bus, actor, subjectId, name, payload = {}) {
+    async transition(store, actor, subjectId, name, payload = {}) {
       const t = def.transitions[name];
       if (!t) throw new Error(`module ${def.name}: unknown transition ${name}`);
 
@@ -180,20 +179,16 @@ export interface RelationEdge {
 }
 
 /** Flatten declared relations into an edge list (the graph you can draw). */
-export function relationGraph(modules: VertebralModule[]): RelationEdge[] {
+/** Cycle detection over declared belongsTo edges (a belongsTo cycle means two
+ *  modules own each other's lifecycles — always a design bug). */
+export function findRelationCycles(modules: VertebralModule[]): string[][] {
   const edges: RelationEdge[] = [];
   for (const m of modules) {
     for (const r of Object.values(m.def.relations ?? {})) {
       edges.push({ fromModule: m.def.name, toModule: r.module, type: r.type, fk: r.fk });
     }
   }
-  return edges;
-}
-
-/** Cycle detection over declared belongsTo edges (a belongsTo cycle means two
- *  modules own each other's lifecycles — always a design bug). */
-export function findRelationCycles(modules: VertebralModule[]): string[][] {
-  const graph = relationGraph(modules).filter((e) => e.type === "belongsTo");
+  const graph = edges.filter((e) => e.type === "belongsTo");
   const adj = new Map<string, Set<string>>();
   for (const e of graph) {
     if (!adj.has(e.fromModule)) adj.set(e.fromModule, new Set());
@@ -216,13 +211,7 @@ export function findRelationCycles(modules: VertebralModule[]): string[][] {
 
 // ── in-memory store (tests + examples; Postgres adapter ships with the outbox SQL) ──
 
-export interface InMemoryOptions {
-  bus?: EventBus;
-  /** spy on outbox inserts — asserts the event was enqueued inside the transaction */
-  onOutbox?: (event: VertebralEvent) => void;
-}
-
-export function inMemoryStore(opts: InMemoryOptions = {}): VertebralStore & { subjects: Map<string, { state: string; fields: Record<string, unknown> }>; outbox: VertebralEvent[] } {
+export function inMemoryStore(opts: { bus?: EventBus } = {}): VertebralStore & { subjects: Map<string, { state: string; fields: Record<string, unknown> }>; outbox: VertebralEvent[] } {
   const subjects = new Map<string, { state: string; fields: Record<string, unknown> }>();
   const outbox: VertebralEvent[] = [];
   return {
@@ -236,10 +225,7 @@ export function inMemoryStore(opts: InMemoryOptions = {}): VertebralStore & { su
       const events: VertebralEvent[] = [];
       await fn({
         write: (w) => writes.push(w),
-        outbox: (e) => {
-          events.push(e);
-          opts.onOutbox?.(e);
-        },
+        outbox: (e) => events.push(e),
       });
       // "commit": apply writes, then move outbox → bus-ready (order matters: a
       // rollback above would have thrown before we got here)

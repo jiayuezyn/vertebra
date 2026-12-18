@@ -134,11 +134,6 @@ export class RuleEngine {
         run.status = "done";
         await this.store.save(run);
     }
-    /** is a retrying run due? (worker loop helper) */
-    async tickDue() {
-        // claim returns queued/retrying runs; claim() itself checks nextAttemptAt
-        return this.tick();
-    }
 }
 /** Utility for rule authors: park a step until an event fires (DESIGN §6.6). */
 export const waitFor = (resumeOn, reason) => ({ waiting: reason, resumeOn });

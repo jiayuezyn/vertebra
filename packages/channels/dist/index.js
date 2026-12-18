@@ -16,10 +16,6 @@ export class ChannelHub {
         this.channels.push(channel);
         for (const pattern of patterns) {
             this.bus.on(pattern, (event) => this.deliver(channel, event));
-            if (pattern.endsWith(".*")) {
-                const prefix = pattern.slice(0, -1); // keep trailing dot
-                this.bus.on(`${prefix}*`, (event) => this.deliver(channel, event));
-            }
         }
     }
     /** never throws — channels alert, they never block the change (§7) */

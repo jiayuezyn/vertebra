@@ -38,8 +38,3 @@ export declare class InMemoryAuditSink implements AuditSink {
         at: string;
     }[];
 }
-/** Framework wrapper: wire into ActionContext.audit / transition hooks so a module
- *  cannot skip it and no other code path writes rows (DESIGN.md §5). */
-export declare function auditRecorder(sink: AuditSink): (entry: Omit<AuditRecord, "at"> & {
-    at?: string;
-}) => Promise<void>;

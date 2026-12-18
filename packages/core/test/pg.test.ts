@@ -95,7 +95,7 @@ describe("core is adapter-agnostic", () => {
         for (const e of events) await bus.publish(e);
       },
     };
-    await vouchers.transition(store, bus, { kind: "user", id: "c" }, "V1", "ISSUE");
+    await vouchers.transition(store, { kind: "user", id: "c" }, "V1", "ISSUE");
     expect(seen).toEqual(["vouchers.issued"]);
   });
 });

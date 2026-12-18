@@ -75,7 +75,7 @@ export interface VertebralModule<S extends string = string> {
      *  write inside one transaction with the outbox event. Publishing is the
      *  store's job (in-memory publishes on commit; the Postgres adapter's outbox
      *  relay publishes) — the transition must not publish twice. */
-    transition(store: VertebralStore, bus: EventBus, actor: Actor, subjectId: string, name: string, 
+    transition(store: VertebralStore, actor: Actor, subjectId: string, name: string, 
     /** ids: what the EVENT carries (IDs only — enforced structurally, DESIGN §2.1);
      *  fields: everything else the write needs (never enters the event). */
     payload?: {
@@ -91,16 +91,12 @@ export interface RelationEdge {
     fk: string;
 }
 /** Flatten declared relations into an edge list (the graph you can draw). */
-export declare function relationGraph(modules: VertebralModule[]): RelationEdge[];
 /** Cycle detection over declared belongsTo edges (a belongsTo cycle means two
  *  modules own each other's lifecycles — always a design bug). */
 export declare function findRelationCycles(modules: VertebralModule[]): string[][];
-export interface InMemoryOptions {
+export declare function inMemoryStore(opts?: {
     bus?: EventBus;
-    /** spy on outbox inserts — asserts the event was enqueued inside the transaction */
-    onOutbox?: (event: VertebralEvent) => void;
-}
-export declare function inMemoryStore(opts?: InMemoryOptions): VertebralStore & {
+}): VertebralStore & {
     subjects: Map<string, {
         state: string;
         fields: Record<string, unknown>;

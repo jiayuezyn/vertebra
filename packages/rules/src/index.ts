@@ -196,11 +196,6 @@ export class RuleEngine {
     await this.store.save(run);
   }
 
-  /** is a retrying run due? (worker loop helper) */
-  async tickDue(): Promise<string[]> {
-    // claim returns queued/retrying runs; claim() itself checks nextAttemptAt
-    return this.tick();
-  }
 }
 
 /** Utility for rule authors: park a step until an event fires (DESIGN §6.6). */

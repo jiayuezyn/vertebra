@@ -53,7 +53,7 @@ export function defineModule(def) {
     validateDef(def);
     return {
         def,
-        async transition(store, bus, actor, subjectId, name, payload = {}) {
+        async transition(store, actor, subjectId, name, payload = {}) {
             const t = def.transitions[name];
             if (!t)
                 throw new Error(`module ${def.name}: unknown transition ${name}`);
@@ -84,19 +84,16 @@ export function defineModule(def) {
     };
 }
 /** Flatten declared relations into an edge list (the graph you can draw). */
-export function relationGraph(modules) {
+/** Cycle detection over declared belongsTo edges (a belongsTo cycle means two
+ *  modules own each other's lifecycles — always a design bug). */
+export function findRelationCycles(modules) {
     const edges = [];
     for (const m of modules) {
         for (const r of Object.values(m.def.relations ?? {})) {
             edges.push({ fromModule: m.def.name, toModule: r.module, type: r.type, fk: r.fk });
         }
     }
-    return edges;
-}
-/** Cycle detection over declared belongsTo edges (a belongsTo cycle means two
- *  modules own each other's lifecycles — always a design bug). */
-export function findRelationCycles(modules) {
-    const graph = relationGraph(modules).filter((e) => e.type === "belongsTo");
+    const graph = edges.filter((e) => e.type === "belongsTo");
     const adj = new Map();
     for (const e of graph) {
         if (!adj.has(e.fromModule))
@@ -120,6 +117,7 @@ export function findRelationCycles(modules) {
         visit(node, [], new Set());
     return cycles;
 }
+// ── in-memory store (tests + examples; Postgres adapter ships with the outbox SQL) ──
 export function inMemoryStore(opts = {}) {
     const subjects = new Map();
     const outbox = [];
@@ -134,10 +132,7 @@ export function inMemoryStore(opts = {}) {
             const events = [];
             await fn({
                 write: (w) => writes.push(w),
-                outbox: (e) => {
-                    events.push(e);
-                    opts.onOutbox?.(e);
-                },
+                outbox: (e) => events.push(e),
             });
             // "commit": apply writes, then move outbox → bus-ready (order matters: a
             // rollback above would have thrown before we got here)

@@ -83,8 +83,6 @@ export declare class RuleEngine {
     /** Drain until nothing claimable (manual / cron use). */
     drain(maxPasses?: number): Promise<number>;
     private execute;
-    /** is a retrying run due? (worker loop helper) */
-    tickDue(): Promise<string[]>;
 }
 /** Utility for rule authors: park a step until an event fires (DESIGN §6.6). */
 export declare const waitFor: (resumeOn: string, reason: string) => {

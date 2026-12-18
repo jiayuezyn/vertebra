@@ -49,7 +49,7 @@ registry.register<{ title: string; ownerId: string }, { id: string }>({
     const id = `T${Math.random().toString(36).slice(2, 8)}`;
     // creation: the row starts OPEN, then the declared transition records it
     (store as any).subjects.set(id, { state: "OPEN", fields: {} });
-    await todos.transition(store, bus, c.actor, id, "add", { ids: { ownerId: args.ownerId }, fields: { title: args.title } });
+    await todos.transition(store, c.actor, id, "add", { ids: { ownerId: args.ownerId }, fields: { title: args.title } });
     return { id };
   },
 });
@@ -62,7 +62,7 @@ registry.register<{ todoIds: string }, { archived: string[] }>({
   run: async (args, c) => {
     const archived: string[] = [];
     for (const id of args.todoIds.split(",")) {
-      await todos.transition(store, bus, c.actor, id, "archive", {});
+      await todos.transition(store, c.actor, id, "archive", {});
       archived.push(id);
     }
     return { archived };
@@ -110,7 +110,7 @@ async function main() {
   }
 
   console.log("─ complete (emits todos.completed → rule fires → slack alerts) ─");
-  await todos.transition(store, bus, ctx.actor, added.result!.id, "complete", { ids: { ownerId: "U1" } });
+  await todos.transition(store, ctx.actor, added.result!.id, "complete", { ids: { ownerId: "U1" } });
   const created = await engine.onEvent({
     type: "todos.completed", occurredAt: new Date().toISOString(),
     actor: ctx.actor, subjectId: added.result!.id, ids: { subjectId: added.result!.id },

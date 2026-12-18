@@ -31,7 +31,7 @@ function fresh() {
   const store = inMemoryStore({ bus });
   const seed = async (id: string) => {
     store.subjects.set(id, { state: "DRAFT", fields: {} }); // the module created it in DRAFT earlier
-    await vouchers.transition(store, bus, { kind: "user", id: "clerk1" }, id, "ISSUE");
+    await vouchers.transition(store, { kind: "user", id: "clerk1" }, id, "ISSUE");
   };
   return { bus, store, seed };
 }
@@ -42,7 +42,7 @@ describe("state machine", () => {
   it("transitions only along declared edges", async () => {
     const { store, bus, seed } = fresh();
     await seed("v1");
-    const ev = await vouchers.transition(store, bus, { kind: "user", id: "clerk1" }, "v1", "redeem", { customerId: "C88" });
+    const ev = await vouchers.transition(store, { kind: "user", id: "clerk1" }, "v1", "redeem", { customerId: "C88" });
     expect(ev.type).toBe("vouchers.redeemed");
     expect(store.subjects.get("v1")!.state).toBe("REDEEMED");
   });
@@ -53,7 +53,7 @@ describe("state machine", () => {
     // a fresh DRAFT subject: redeem is DRAFT → REDEEMED, which no edge declares
     store.subjects.set("v2-draft", { state: "DRAFT", fields: {} });
     await expect(
-      vouchers.transition(store, bus, { kind: "user", id: "c" }, "v2-draft", "redeem", {})
+      vouchers.transition(store, { kind: "user", id: "c" }, "v2-draft", "redeem", {})
     ).rejects.toThrow(/not allowed from state DRAFT/);
     // and the state is untouched (write rejected before the transaction)
     expect(store.subjects.get("v2-draft")!.state).toBe("DRAFT");
@@ -62,8 +62,8 @@ describe("state machine", () => {
   it("rejects unknown transitions and missing subjects", async () => {
     const { store, bus, seed } = fresh();
     await seed("v3");
-    await expect(vouchers.transition(store, bus, { kind: "user", id: "c" }, "v3", "explode")).rejects.toThrow(/unknown transition/);
-    await expect(vouchers.transition(store, bus, { kind: "user", id: "c" }, "nope", "ISSUE")).rejects.toThrow(/not found/);
+    await expect(vouchers.transition(store, { kind: "user", id: "c" }, "v3", "explode")).rejects.toThrow(/unknown transition/);
+    await expect(vouchers.transition(store, { kind: "user", id: "c" }, "nope", "ISSUE")).rejects.toThrow(/not found/);
   });
 
   it("module definition itself fails fast on broken graphs", () => {
@@ -93,7 +93,7 @@ describe("events", () => {
   it("events carry ids only — the payload has no field that could hold PII", async () => {
     const { store, bus, seed } = fresh();
     await seed("v4");
-    const ev = await vouchers.transition(store, bus, { kind: "agent", id: "agent1", viaUserId: "A12" }, "v4", "redeem", { ids: { customerId: "C88" }, fields: { note: "birthday party for Jane" } });
+    const ev = await vouchers.transition(store, { kind: "agent", id: "agent1", viaUserId: "A12" }, "v4", "redeem", { ids: { customerId: "C88" }, fields: { note: "birthday party for Jane" } });
     expect(ev.actor).toEqual({ kind: "agent", id: "agent1", viaUserId: "A12" });
     expect(JSON.stringify(ev.ids)).toContain("C88");
     // free text was dropped at the boundary — structural (ids are whitelisted), not by convention
@@ -107,7 +107,7 @@ describe("events", () => {
     const spy = vi.fn();
     bus.on("vouchers.redeemed", spy);
     await seed("v5");
-    await vouchers.transition(store, bus, { kind: "user", id: "c" }, "v5", "redeem", { ids: { customerId: "C88" } });
+    await vouchers.transition(store, { kind: "user", id: "c" }, "v5", "redeem", { ids: { customerId: "C88" } });
     expect(store.outbox).toHaveLength(2); // ISSUE + REDEEMED, both durable
     expect(store.outbox[1].type).toBe("vouchers.redeemed");
     expect(spy).toHaveBeenCalledTimes(1);
@@ -119,7 +119,7 @@ describe("events", () => {
     const { store, bus } = fresh();
     const before = store.outbox.length;
     await expect(
-      vouchers.transition(store, bus, { kind: "user", id: "c" }, "v-missing", "redeem")
+      vouchers.transition(store, { kind: "user", id: "c" }, "v-missing", "redeem")
     ).rejects.toThrow();
     expect(store.outbox.length).toBe(before);
   });

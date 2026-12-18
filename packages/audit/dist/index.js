@@ -29,8 +29,3 @@ export class InMemoryAuditSink {
         return [...this.reads];
     }
 }
-/** Framework wrapper: wire into ActionContext.audit / transition hooks so a module
- *  cannot skip it and no other code path writes rows (DESIGN.md §5). */
-export function auditRecorder(sink) {
-    return (entry) => sink.append({ ...entry, at: entry.at ?? new Date().toISOString() });
-}

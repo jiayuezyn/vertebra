@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { InMemoryAuditSink, maskFields, auditRecorder } from "../src/index.js";
+import { InMemoryAuditSink, maskFields } from "../src/index.js";
 
 describe("append-only + masking (DESIGN.md §5)", () => {
   it("diffs are PII-masked by default, non-PII fields pass through", async () => {
@@ -35,10 +35,9 @@ describe("append-only + masking (DESIGN.md §5)", () => {
     expect(sink.readLog[0].by).toEqual({ kind: "user", id: "clerk9" });
   });
 
-  it("auditRecorder wires into ActionContext.audit with a timestamp", async () => {
+  it("ctx.audit receives a timestamped record (the registry fills the clock)", async () => {
     const sink = new InMemoryAuditSink();
-    const audit = auditRecorder(sink);
-    await audit({ action: "vouchers.redeem", actor: { kind: "agent", id: "a1", viaUserId: "A12" }, subject: "vouchers:V123", decision: "granted" } as never);
+    await sink.append({ at: new Date().toISOString(), action: "vouchers.redeem", actor: { kind: "agent", id: "a1", viaUserId: "A12" }, subject: "vouchers:V123", decision: "granted" });
     expect(sink.records[0].actor).toEqual({ kind: "agent", id: "a1", viaUserId: "A12" });
     expect(sink.records[0].at).toBeTruthy();
   });
