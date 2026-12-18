@@ -35,6 +35,11 @@ For teams that build, build, build and only later discover that five places chan
 - **Author-bound permissions:** a rule or agent cannot do anything its author is not allowed to do.
 - **Nothing hard-deleted:** soft markers plus immutable history.
 
+## Why the tests matter
+
+[docs/POST.md](docs/POST.md) — the long-form design note, including the four real
+design bugs the test suite caught while the framework was being written.
+
 ## Roadmap
 
 1. ~~`docs/DESIGN.md` — the model, with one worked example.~~ ✅ (+ `docs/PRIOR_ART.md`)
