@@ -142,3 +142,4 @@ export class RuleEngine {
 }
 /** Utility for rule authors: park a step until an event fires (DESIGN §6.6). */
 export const waitFor = (resumeOn, reason) => ({ waiting: reason, resumeOn });
+export { inMemoryRunStore } from "./in-memory-store.js";

@@ -1,0 +1,15 @@
+{
+  "name": "@vertebra/example-todo-app",
+  "private": true,
+  "dependencies": {
+    "@vertebra/core": "workspace:*",
+    "@vertebra/actions": "workspace:*",
+    "@vertebra/rules": "workspace:*",
+    "@vertebra/audit": "workspace:*",
+    "@vertebra/channels": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0",
+    "typescript": "^5.6.0"
+  }
+}
