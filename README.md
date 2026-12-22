@@ -1,63 +1,44 @@
 # vertebra
 
-**The backbone for modular backends.** Each module is a vertebra: it owns its state, declares its links to other modules, and exposes actions. Events run along the cord between them. Every change is permission-checked, audited, and can be dry-run before it happens — whether a person, a scheduled rule, or an AI agent asked for it.
+**A backbone for modular backends, built so people, scheduled rules and AI agents can all change data safely.**
 
-For teams that build, build, build and only later discover that five places change the same row.
+Each module is a vertebra. It owns its state, declares its links to other modules, and exposes actions. Events travel between them. Every change is permission-checked, audited, and can be dry-run first.
 
-> Status: **all five packages v0.1 shipped** — core (state machines, IDs-only
-> events, relations), actions (registry, dry-run, approvals), rules (idempotent
-> worker with per-step checkpoints), audit (append-only, masked), channels
-> (alert-never-block). 39 tests green across packages. Next: Postgres adapters
-> (outbox relay + append-only table), first real user (loyaltycrm).
+## Why
 
-## The five parts
+Most backends don't fall apart because of one bad decision. They fall apart because nobody decided who owns what. A team builds feature after feature, and one day five different places update the same row, each with its own idea of the rules.
 
-| Part | Rule | Gives you |
+I've cleaned that up more than once. The fix was always the same: give every concept one owner, make every write go through one path, and record who did what. vertebra is that fix written down as a small framework, before the mess instead of after it.
+
+It matters more now that AI agents write code and call APIs. An agent should be able to do exactly what the person who asked it can do. No more, nothing it can't explain afterwards, and nothing big without a dry-run first.
+
+## What
+
+Five packages, each with one job:
+
+| Package | Rule | You get |
 |---|---|---|
-| **Modules + state** | Each module declares its states and transitions. Only that module changes its state. | One owner per concept; no copy-pasted "is this deleted?" queries |
-| **Events** | A state change emits an event carrying **IDs only**, never names, emails or money values. | Safe fan-out; nothing sensitive leaks into queues, logs or third parties |
-| **Relations** | Modules link through declared relations, never by reading each other's tables. | A dependency graph you can draw, check and test |
-| **Actions** | Every operation is a registered action with a permission, a dry-run and an approval policy. UI, API, rules and AI agents all call the same action. | One path for every write; an AI can do exactly what its user can, no more |
-| **Audit** | Every action and state change writes one immutable record: who (person / rule / agent), what, before → after, why. | Answers "who changed this and why" without digging through logs |
+| `core` | Modules declare their states and transitions. Only the owning module changes its state. Events carry **IDs only**. Modules link through declared relations, not each other's tables. | One owner per concept. Nothing sensitive leaks into queues or logs. A dependency graph you can check. |
+| `actions` | Every write is a registered action with a permission, a dry-run and an approval policy. UI, API, rules and agents call the same action. | One path for every write. `toolsFor(user)` gives an agent only the actions its user may run. |
+| `rules` | *When* event, *if* conditions, *do* actions. Data, not code. | Idempotent runs, atomic claim, backoff retry, per-step checkpoints (no double email), "waiting" as a state. |
+| `audit` | Every action and state change writes one immutable record: who, what, before → after, why. | "Who changed this and why?" answered without digging through logs. Personal data masked in diffs. |
+| `channels` | Slack, email, webhooks subscribe to events. | Alerts that never block the change. Every delivery audited. |
 
-**Channels** (Slack, email, WhatsApp, webhooks) plug in as event subscribers. They alert; they never block the change.
+Status: all five at v0.1 with tests, plus Postgres adapters (transactional outbox, append-only audit table) and a working example app. Not on npm yet.
 
-**Rules** are data, not code: *when* event → *if* conditions → *do* actions. Conditions and actions come from registries, so adding one is one file, not a new branch in the runner.
+The design note, including four real bugs the tests caught while it was being built: [docs/POST.md](docs/POST.md). Full model: [docs/DESIGN.md](docs/DESIGN.md). What I studied first: [docs/PRIOR_ART.md](docs/PRIOR_ART.md).
 
-## Design commitments
-
-- **Idempotent runs.** One run per rule + subject + source; replays never double-send.
-- **Atomic claim, backoff retry, stale-lock recovery** in the worker; overlapping drains never run a job twice.
-- **Steps that succeeded are not repeated** on retry.
-- **A failed step never undoes** the change that triggered it.
-- **"Waiting" is a state, not a failure** (e.g. waiting on a person to complete their profile).
-- **Dry-run first:** see the real subjects and numbers a rule or bulk action would touch before enabling it.
-- **Author-bound permissions:** a rule or agent cannot do anything its author is not allowed to do.
-- **Nothing hard-deleted:** soft markers plus immutable history.
-
-## Why the tests matter
-
-[docs/POST.md](docs/POST.md) — the long-form design note, including the four real
-design bugs the test suite caught while the framework was being written.
-
-## Roadmap
-
-1. ~~`docs/DESIGN.md` — the model, with one worked example.~~ ✅ (+ `docs/PRIOR_ART.md`)
-2. ~~`@vertebra/core` — module, state machine, event bus (in-process + Postgres outbox).~~ ✅ v0.1 — in-memory store; Postgres adapter + outbox relay next
-3. ~~`@vertebra/actions` — registry, permission hook, dry-run, approval policy.~~ ✅ v0.1 — 11 tests: denial audits, bulk threshold → mandatory dry-run/approval, per-call parking, `toolsFor` (agent tool list filtered by permissions).
-4. ~~`@vertebra/audit` — immutable audit records, human / rule / agent actors.~~ ✅ v0.1 — PII-masked diffs, append-only semantics, reads-of-audit logged.
-5. ~~`@vertebra/rules` — when / if / do runner with registries and worker.~~ ✅ v0.1 — idempotency keys, atomic claim + stale-lock recovery, backoff 2s→8s→32s, per-step checkpoints (no double email), waiting-as-state. 10 tests.
-6. ~~`@vertebra/channels` — Slack, email, webhook subscribers.~~ ✅ v0.1 — alert-never-block, render-at-send-time, every delivery audited. 4 tests.
-7. `examples/` — a small app; first real user: an AI-native loyalty CRM.
+## How to use
 
 ```sh
-pnpm add @vertebra/core
-![core tests](docs/screenshots/core-tests.png)   # after publish; until then: clone + pnpm install + pnpm test
+git clone https://github.com/jiayuezyn/vertebra && cd vertebra
+pnpm install
+pnpm test
 ```
 
-## Prior art
+Then read `examples/todo-app`. It runs all five packages end to end: add a todo, get denied by a permission, complete it, watch a rule wait, dry-run a bulk action, hit an approval threshold, and read the audit trail.
 
-Medusa v2 (modules, module links, workflows, subscribers — commerce-focused), Temporal and Inngest (durable execution), n8n (visual automation). vertebra is domain-agnostic, sits inside your app, and is designed for AI agents to drive safely.
+![core tests](docs/screenshots/core-tests.png)
 
 ## License
 
