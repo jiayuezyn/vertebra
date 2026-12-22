@@ -43,6 +43,7 @@ export interface Run {
   lockedUntil?: number;
   nextAttemptAt?: number;
   waitingOn?: string;               // event type that resumes a waiting run (DESIGN §6.6)
+  waitingSubject?: string;          // ...and only when it fires for this subject
 }
 
 export interface RunStore {
@@ -53,8 +54,9 @@ export interface RunStore {
   claim(workerId: string, now: number): Promise<Run | null>;
   save(run: Run): Promise<void>;
   get(id: string): Promise<Run | null>;
-  /** queued/waiting/retrying runs whose waitingOn matches a fired event resume to queued */
-  resumeWaiting(eventType: string, now: number): Promise<string[]>;
+  /** waiting runs whose waitingOn + waitingSubject match a fired event resume to queued.
+   *  Subject-scoped: approving claim A must never wake the run waiting on claim B. */
+  resumeWaiting(eventType: string, now: number, subjectId?: string): Promise<string[]>;
   /** all runs (tests) */
   all(): Promise<Run[]>;
 }
@@ -126,7 +128,7 @@ export class RuleEngine {
 
   /** Resume waiting runs when their event fires (DESIGN §6.6). */
   async onResumeEvent(event: VertebralEvent): Promise<void> {
-    await this.store.resumeWaiting(event.type, this.now());
+    await this.store.resumeWaiting(event.type, this.now(), event.subjectId);
   }
 
   /** One drain pass: claim and execute as many runs as possible. Overlapping
@@ -168,10 +170,11 @@ export class RuleEngine {
       try {
         const output = await step.run({ event: run.event, prior });
         // a step may park the run: it returns { waiting: reason, resumeOn: eventType }
-        const wait = output as { waiting?: string; resumeOn?: string };
+        const wait = output as { waiting?: string; resumeOn?: string; resumeSubject?: string };
         if (wait && typeof wait === "object" && wait.waiting) {
           run.status = "waiting";
           run.waitingOn = wait.resumeOn;
+          run.waitingSubject = wait.resumeSubject ?? run.subjectId;
           run.steps.push({ name: step.name, status: "ok", output });
           await this.store.save(run);
           return;
@@ -198,7 +201,10 @@ export class RuleEngine {
 
 }
 
-/** Utility for rule authors: park a step until an event fires (DESIGN §6.6). */
-export const waitFor = (resumeOn: string, reason: string) => ({ waiting: reason, resumeOn });
+/** Utility for rule authors: park a step until an event fires (DESIGN §6.6).
+ *  By default it waits for that event on the run's own subject; pass
+ *  `resumeSubject` to wait on a related one (e.g. the customer of a voucher). */
+export const waitFor = (resumeOn: string, reason: string, resumeSubject?: string) =>
+  ({ waiting: reason, resumeOn, ...(resumeSubject ? { resumeSubject } : {}) });
 
 export { inMemoryRunStore } from "./in-memory-store.js";

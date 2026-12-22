@@ -29,6 +29,8 @@ export type EventSubscriber = (event: VertebralEvent) => void | Promise<void>;
 export declare class EventBus {
     private subscribers;
     on(eventType: string, fn: EventSubscriber): () => void;
+    /** Delivers to exact-type subscribers and to `module.*` wildcard subscribers
+     *  (channels subscribe by wildcard, e.g. `todos.*`). */
     publish(event: VertebralEvent): Promise<void>;
 }
 /** A transition's write effect, executed INSIDE the same transaction as the
@@ -79,6 +81,12 @@ export interface VertebralModule<S extends string = string> {
     /** ids: what the EVENT carries (IDs only — enforced structurally, DESIGN §2.1);
      *  fields: everything else the write needs (never enters the event). */
     payload?: {
+        ids?: Record<string, string>;
+        fields?: Record<string, unknown>;
+    }): Promise<VertebralEvent>;
+    /** create a new subject in the module's first declared state; emits
+     *  `<module>.created` in the same transaction. The only way a subject is born. */
+    create(store: VertebralStore, actor: Actor, subjectId: string, payload?: {
         ids?: Record<string, string>;
         fields?: Record<string, unknown>;
     }): Promise<VertebralEvent>;

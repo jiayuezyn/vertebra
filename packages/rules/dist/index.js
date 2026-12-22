@@ -58,7 +58,7 @@ export class RuleEngine {
     }
     /** Resume waiting runs when their event fires (DESIGN §6.6). */
     async onResumeEvent(event) {
-        await this.store.resumeWaiting(event.type, this.now());
+        await this.store.resumeWaiting(event.type, this.now(), event.subjectId);
     }
     /** One drain pass: claim and execute as many runs as possible. Overlapping
      *  callers are safe — claims are atomic. Returns processed run ids. */
@@ -109,6 +109,7 @@ export class RuleEngine {
                 if (wait && typeof wait === "object" && wait.waiting) {
                     run.status = "waiting";
                     run.waitingOn = wait.resumeOn;
+                    run.waitingSubject = wait.resumeSubject ?? run.subjectId;
                     run.steps.push({ name: step.name, status: "ok", output });
                     await this.store.save(run);
                     return;
@@ -135,6 +136,8 @@ export class RuleEngine {
         await this.store.save(run);
     }
 }
-/** Utility for rule authors: park a step until an event fires (DESIGN §6.6). */
-export const waitFor = (resumeOn, reason) => ({ waiting: reason, resumeOn });
+/** Utility for rule authors: park a step until an event fires (DESIGN §6.6).
+ *  By default it waits for that event on the run's own subject; pass
+ *  `resumeSubject` to wait on a related one (e.g. the customer of a voucher). */
+export const waitFor = (resumeOn, reason, resumeSubject) => ({ waiting: reason, resumeOn, ...(resumeSubject ? { resumeSubject } : {}) });
 export { inMemoryRunStore } from "./in-memory-store.js";

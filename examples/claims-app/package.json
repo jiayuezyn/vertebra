@@ -1,0 +1,20 @@
+{
+  "name": "@vertebra/example-claims-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx server.ts"
+  },
+  "dependencies": {
+    "@vertebra/core": "workspace:*",
+    "@vertebra/actions": "workspace:*",
+    "@vertebra/rules": "workspace:*",
+    "@vertebra/audit": "workspace:*",
+    "@vertebra/channels": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.6.0"
+  }
+}

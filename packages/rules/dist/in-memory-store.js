@@ -40,12 +40,14 @@ export function inMemoryRunStore() {
             const r = runs.get(id);
             return r ? JSON.parse(JSON.stringify(r)) : null;
         },
-        async resumeWaiting(eventType, _now) {
+        async resumeWaiting(eventType, _now, subjectId) {
             const resumed = [];
             for (const run of runs.values()) {
-                if (run.status === "waiting" && run.waitingOn === eventType) {
+                if (run.status === "waiting" && run.waitingOn === eventType &&
+                    (subjectId === undefined || run.waitingSubject === undefined || run.waitingSubject === subjectId)) {
                     run.status = "queued";
                     run.waitingOn = undefined;
+                    run.waitingSubject = undefined;
                     resumed.push(run.id);
                 }
             }

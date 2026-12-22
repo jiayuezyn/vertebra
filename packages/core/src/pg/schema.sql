@@ -60,5 +60,6 @@ CREATE TABLE IF NOT EXISTS vertebral_runs (
   locked_by     TEXT,
   locked_until  TIMESTAMPTZ,
   next_attempt_at TIMESTAMPTZ,
-  waiting_on    TEXT
+  waiting_on    TEXT,
+  waiting_subject TEXT
 );

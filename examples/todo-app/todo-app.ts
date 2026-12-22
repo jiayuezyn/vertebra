@@ -4,9 +4,9 @@
  * step, one channel, one audit sink. Run: pnpm exec tsx todo-app.ts (from this folder)
  */
 import {
-  defineModule, EventBus, inMemoryStore, findRelationCycles, type VertebralModule,
+  defineModule, EventBus, inMemoryStore, findRelationCycles, type VertebralModule, type Actor,
 } from "@vertebra/core";
-import { ActionRegistry, type ActionContext } from "@vertebra/actions";
+import { ActionRegistry } from "@vertebra/actions";
 import { RuleEngine, inMemoryRunStore, waitFor } from "@vertebra/rules";
 import { InMemoryAuditSink, maskFields } from "@vertebra/audit";
 import { ChannelHub } from "@vertebra/channels";
@@ -16,12 +16,10 @@ const todos: VertebralModule = defineModule({
   name: "todos",
   states: ["OPEN", "DONE", "ARCHIVED"] as const,
   transitions: {
-    add:      { from: "OPEN", to: "OPEN" },
     complete: { from: "OPEN", to: "DONE" },
     archive:  { from: "DONE", to: "ARCHIVED" },
   },
   emit: {
-    add:      "todos.added",
     complete: "todos.completed",
     archive:  "todos.archived",
   },
@@ -39,7 +37,7 @@ const registry = new ActionRegistry();
 const ctx = {
   actor: { kind: "user", id: "clerk1" } as Actor,
   permissions: ["todos:write", "todos:archive"],
-  audit: (e) => auditSink.append({ ...e, subject: e.action }),
+  audit: (e: { action: string; actor: Actor; at: string }) => auditSink.append({ ...e, subject: e.action }),
 };
 
 registry.register<{ title: string; ownerId: string }, { id: string }>({
@@ -47,9 +45,8 @@ registry.register<{ title: string; ownerId: string }, { id: string }>({
   permission: "todos:write",
   run: async (args, c) => {
     const id = `T${Math.random().toString(36).slice(2, 8)}`;
-    // creation: the row starts OPEN, then the declared transition records it
-    (store as any).subjects.set(id, { state: "OPEN", fields: {} });
-    await todos.transition(store, c.actor, id, "add", { ids: { ownerId: args.ownerId }, fields: { title: args.title } });
+    // creation goes through the module too: first state (OPEN) + todos.created event
+    await todos.create(store, c.actor, id, { ids: { ownerId: args.ownerId }, fields: { title: args.title } });
     return { id };
   },
 });
@@ -124,8 +121,11 @@ async function main() {
   console.log("  dry-run plan:", JSON.stringify(dry.plan));
   const over = await registry.call("todos.bulkArchive", { todoIds: "T1,T2,T3" }, ctx);
   console.log("  over threshold:", over.status, "—", (over.plan?.subjects.length ?? 0), "subjects (needs approval to run)");
-  // seed the subjects the approval would archive, then run with the grant
-  for (const id of ["T1", "T2", "T3"]) (store as any).subjects.set(id, { state: "DONE", fields: {} });
+  // create + complete the subjects the approval would archive, then run with the grant
+  for (const id of ["T1", "T2", "T3"]) {
+    await todos.create(store, ctx.actor, id);
+    await todos.transition(store, ctx.actor, id, "complete");
+  }
   const withApproval = await registry.call("todos.bulkArchive", { todoIds: "T1,T2,T3" },
     { ...ctx, approval: { approvedBy: { kind: "user", id: "owner1" }, requestId: "req-1" } });
   console.log("  with approval:", withApproval.status, JSON.stringify(withApproval.result));

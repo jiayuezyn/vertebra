@@ -153,3 +153,29 @@ describe("relations", () => {
     ).toThrow(/namespaced/);
   });
 });
+
+describe("EventBus wildcard", () => {
+  it("delivers to exact and module.* subscribers, not to other modules", async () => {
+    const bus = new EventBus();
+    const seen: string[] = [];
+    bus.on("vouchers.redeemed", () => { seen.push("exact"); });
+    bus.on("vouchers.*", () => { seen.push("wildcard"); });
+    bus.on("customers.*", () => { seen.push("other"); });
+    await bus.publish({ type: "vouchers.redeemed", occurredAt: "t", actor: { kind: "system" }, subjectId: "V1", ids: {} });
+    expect(seen.sort()).toEqual(["exact", "wildcard"]);
+  });
+});
+
+describe("create", () => {
+  it("births a subject in the first state with a created event; never twice", async () => {
+    const bus = new EventBus();
+    const store = inMemoryStore({ bus });
+    const seen: string[] = [];
+    bus.on("vouchers.created", (e) => { seen.push(e.subjectId); });
+    await vouchers.create(store, { kind: "system" }, "V9", { fields: { note: "secret text" } });
+    expect(await store.getState("V9")).toBe("DRAFT");
+    expect(seen).toEqual(["V9"]);
+    expect(JSON.stringify(store.outbox)).not.toContain("secret text");
+    await expect(vouchers.create(store, { kind: "system" }, "V9")).rejects.toThrow(/already exists/);
+  });
+});

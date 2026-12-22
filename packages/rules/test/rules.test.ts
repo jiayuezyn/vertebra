@@ -178,4 +178,20 @@ describe("waiting is a state, not a failure (DESIGN §6.6)", () => {
     expect(done.steps.map((s) => s.name)).toEqual(["greet", "ask-profile", "gift"]);
     expect(done.steps[0].output).toBe("greeted");
   });
+
+  it("resume is subject-scoped: C2's event never wakes C1's waiting run", async () => {
+    const store = inMemoryRunStore();
+    const eng = new RuleEngine(store);
+    eng.register({
+      id: "wait-scope",
+      when: "customer.signed_up",
+      steps: [{ name: "ask", run: async () => waitFor("customer.updated", "profile-incomplete") }],
+    });
+    await eng.onEvent(event("customer.signed_up", "C1"));
+    await eng.tick();
+    await eng.onResumeEvent(event("customer.updated", "C2"));
+    expect((await store.all())[0].status).toBe("waiting");
+    await eng.onResumeEvent(event("customer.updated", "C1"));
+    expect((await store.all())[0].status).toBe("queued");
+  });
 });

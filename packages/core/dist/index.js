@@ -11,11 +11,12 @@ export class EventBus {
         this.subscribers.set(eventType, set);
         return () => set.delete(fn);
     }
+    /** Delivers to exact-type subscribers and to `module.*` wildcard subscribers
+     *  (channels subscribe by wildcard, e.g. `todos.*`). */
     async publish(event) {
-        const subs = this.subscribers.get(event.type);
-        if (!subs)
-            return;
-        await Promise.all([...subs].map((fn) => fn(event)));
+        const wildcard = `${event.type.split(".")[0]}.*`;
+        const subs = [...(this.subscribers.get(event.type) ?? []), ...(this.subscribers.get(wildcard) ?? [])];
+        await Promise.all(subs.map((fn) => fn(event)));
     }
 }
 /** Declared transitions may list multiple `from` states; normalize for checks. */
@@ -80,6 +81,22 @@ export function defineModule(def) {
                 tx.outbox(captured);
             });
             return captured;
+        },
+        async create(store, actor, subjectId, payload = {}) {
+            if ((await store.getState(subjectId)) !== null)
+                throw new Error(`module ${def.name}: subject ${subjectId} already exists`);
+            const event = {
+                type: `${def.name}.created`,
+                occurredAt: new Date().toISOString(),
+                actor,
+                subjectId,
+                ids: { subjectId, ...(payload.ids ?? {}) },
+            };
+            await store.transaction(async (tx) => {
+                tx.write({ subjectId, state: def.states[0], fields: payload.fields ?? {} });
+                tx.outbox(event);
+            });
+            return event;
         },
     };
 }

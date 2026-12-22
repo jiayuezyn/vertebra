@@ -35,10 +35,12 @@ export class EventBus {
     return () => set.delete(fn);
   }
 
+  /** Delivers to exact-type subscribers and to `module.*` wildcard subscribers
+   *  (channels subscribe by wildcard, e.g. `todos.*`). */
   async publish(event: VertebralEvent): Promise<void> {
-    const subs = this.subscribers.get(event.type);
-    if (!subs) return;
-    await Promise.all([...subs].map((fn) => fn(event)));
+    const wildcard = `${event.type.split(".")[0]}.*`;
+    const subs = [...(this.subscribers.get(event.type) ?? []), ...(this.subscribers.get(wildcard) ?? [])];
+    await Promise.all(subs.map((fn) => fn(event)));
   }
 }
 
@@ -99,6 +101,14 @@ export interface VertebralModule<S extends string = string> {
     name: string,
     /** ids: what the EVENT carries (IDs only — enforced structurally, DESIGN §2.1);
      *  fields: everything else the write needs (never enters the event). */
+    payload?: { ids?: Record<string, string>; fields?: Record<string, unknown> },
+  ): Promise<VertebralEvent>;
+  /** create a new subject in the module's first declared state; emits
+   *  `<module>.created` in the same transaction. The only way a subject is born. */
+  create(
+    store: VertebralStore,
+    actor: Actor,
+    subjectId: string,
     payload?: { ids?: Record<string, string>; fields?: Record<string, unknown> },
   ): Promise<VertebralEvent>;
 }
@@ -165,6 +175,21 @@ export function defineModule<S extends string>(def: ModuleDef<S>): VertebralModu
       });
 
       return captured!;
+    },
+    async create(store, actor, subjectId, payload = {}) {
+      if ((await store.getState(subjectId)) !== null) throw new Error(`module ${def.name}: subject ${subjectId} already exists`);
+      const event: VertebralEvent = {
+        type: `${def.name}.created`,
+        occurredAt: new Date().toISOString(),
+        actor,
+        subjectId,
+        ids: { subjectId, ...(payload.ids ?? {}) },
+      };
+      await store.transaction(async (tx) => {
+        tx.write({ subjectId, state: def.states[0], fields: payload.fields ?? {} });
+        tx.outbox(event);
+      });
+      return event;
     },
   };
 }

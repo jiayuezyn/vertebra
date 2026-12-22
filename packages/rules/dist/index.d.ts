@@ -36,6 +36,7 @@ export interface Run {
     lockedUntil?: number;
     nextAttemptAt?: number;
     waitingOn?: string;
+    waitingSubject?: string;
 }
 export interface RunStore {
     /** insert if the idempotency key is new; returns the run, or null if it already
@@ -45,8 +46,9 @@ export interface RunStore {
     claim(workerId: string, now: number): Promise<Run | null>;
     save(run: Run): Promise<void>;
     get(id: string): Promise<Run | null>;
-    /** queued/waiting/retrying runs whose waitingOn matches a fired event resume to queued */
-    resumeWaiting(eventType: string, now: number): Promise<string[]>;
+    /** waiting runs whose waitingOn + waitingSubject match a fired event resume to queued.
+     *  Subject-scoped: approving claim A must never wake the run waiting on claim B. */
+    resumeWaiting(eventType: string, now: number, subjectId?: string): Promise<string[]>;
     /** all runs (tests) */
     all(): Promise<Run[]>;
 }
@@ -84,8 +86,11 @@ export declare class RuleEngine {
     drain(maxPasses?: number): Promise<number>;
     private execute;
 }
-/** Utility for rule authors: park a step until an event fires (DESIGN §6.6). */
-export declare const waitFor: (resumeOn: string, reason: string) => {
+/** Utility for rule authors: park a step until an event fires (DESIGN §6.6).
+ *  By default it waits for that event on the run's own subject; pass
+ *  `resumeSubject` to wait on a related one (e.g. the customer of a voucher). */
+export declare const waitFor: (resumeOn: string, reason: string, resumeSubject?: string) => {
+    resumeSubject?: string | undefined;
     waiting: string;
     resumeOn: string;
 };
